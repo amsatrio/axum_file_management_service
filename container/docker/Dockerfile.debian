@@ -26,6 +26,8 @@ RUN mv /app/target/release/axum_file_management_service /app/app
 # Production stage
 FROM localhost:4000/axum-file-management-service
 
+RUN echo "nameserver 8.8.8.8" >> /etc/resolv.conf
+RUN echo "nameserver 8.8.4.4" >> /etc/resolv.conf
 RUN apt-get update
 RUN apt-get install pkg-config libssl-dev default-libmysqlclient-dev libmariadb-dev libpq5 openssl sqlite3 libsqlite3-dev -y
 RUN rm -rf /var/lib/apt/lists/*
