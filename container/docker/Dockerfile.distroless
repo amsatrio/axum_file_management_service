@@ -1,0 +1,63 @@
+# Build stage
+FROM rust:1.93-slim-bookworm AS builder
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y \
+    pkg-config \
+    libsqlite3-dev \
+    libpq-dev \
+    libmariadb-dev \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy the Cargo.toml and Cargo.lock files first. This is crucial for caching.
+# If these files don't change, Docker can reuse the cached layers for `cargo build`.
+COPY Cargo.toml Cargo.lock ./
+# A dummy build to download and cache dependencies.
+# This command doesn't create a binary, but it populates the Cargo cache.
+RUN mkdir -p src \
+    && echo "fn main() {println!(\"hello, world\");}" > src/main.rs \
+    && cargo build --release
+# Clean up the dummy main.rs and src directory to prepare for the actual code.
+RUN rm -rf src
+
+COPY . .
+
+#RUN cargo fetch
+RUN mkdir -p logs
+RUN mkdir -p static
+RUN mkdir -p templates
+RUN RUST_BACKTRACE=1 cargo build --release
+RUN mv /app/target/release/axum_file_management_service /app/app
+RUN chown -R 65532:65532 /app/*
+
+# Production stage
+FROM gcr.io/distroless/cc-debian12:nonroot
+
+WORKDIR /opt/axum_file_management
+
+COPY --from=builder /usr/lib/x86_64-linux-gnu/libmariadb* /usr/lib/x86_64-linux-gnu/
+COPY --from=builder /usr/lib/x86_64-linux-gnu/libpq* /usr/lib/x86_64-linux-gnu/
+COPY --from=builder /usr/lib/x86_64-linux-gnu/libsqlite3* /usr/lib/x86_64-linux-gnu/
+COPY --from=builder /usr/lib/x86_64-linux-gnu/libssl* /usr/lib/x86_64-linux-gnu/
+COPY --from=builder /usr/lib/x86_64-linux-gnu/libcrypto* /usr/lib/x86_64-linux-gnu/
+COPY --from=builder /lib/x86_64-linux-gnu/libz.so.1 /lib/x86_64-linux-gnu/
+COPY --from=builder /usr/lib/x86_64-linux-gnu/libzstd* /usr/lib/x86_64-linux-gnu/
+COPY --from=builder /usr/lib/x86_64-linux-gnu/liblz4* /usr/lib/x86_64-linux-gnu/
+COPY --from=builder /usr/lib/x86_64-linux-gnu/libsasl2.so* /usr/lib/x86_64-linux-gnu/
+
+COPY --from=builder --chown=65532:65532 /app/static static/
+COPY --from=builder --chown=65532:65532 /app/logs logs/
+COPY --from=builder --chown=65532:65532 /app/templates templates/
+COPY --from=builder --chown=65532:65532 /app/.env.docker .env
+COPY --from=builder --chown=65532:65532 /app/log4rs.yml .
+
+COPY --from=builder --chown=65532:65532 /app/app .
+
+ENV RUST_BACKTRACE=1
+
+EXPOSE 8003
+
+# Run app
+CMD ["/opt/axum_file_management/app"]

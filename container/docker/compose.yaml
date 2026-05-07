@@ -4,11 +4,13 @@ services:
     image: axum-file-management-service
     build:
       context: ../../
-      dockerfile: container/docker/Dockerfile.debian
+      dockerfile: container/docker/Dockerfile.distroless
     ports:
       - "8003:8003"
     networks:
-      - sql-database
+      - sql-database-network
+      - nosql-database-network
+      - elastic-network
     ulimits:
       nofile:
         soft: 65536
@@ -17,6 +19,12 @@ services:
       replicas: 1
 
 networks:
-  sql-database:
+  sql-database-network:
+    name: sql-database-network
+    external: true
+  nosql-database-network:
+    name: nosql-database-network
+    external: true
+  elastic-network:
     name: sql-database-network
     external: true

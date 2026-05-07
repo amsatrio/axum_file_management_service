@@ -26,5 +26,5 @@ pub fn initialize(){
     let _log4rs = LoggerType::LOG4RS(Log4rsEngine);
     let _tracing = LoggerType::TRACING(TracingEngine);
 
-    init(_log4rs);
+    init(_tracing);
 }

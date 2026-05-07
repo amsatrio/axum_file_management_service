@@ -23,7 +23,7 @@ Content-Type: application/json
 Content-Disposition: form-data; name="file"; filename="tes.jpg"
 Content-Type: image/jpeg
 
-< /home/mos/Pictures/tes.jpg
+< /home/user0/Pictures/tes.jpg
 --my_boundary--
 ###
 PUT {{base_url}}/m-file/file
@@ -44,5 +44,5 @@ Content-Type: application/json
 Content-Disposition: form-data; name="file"; filename="tes.jpg"
 Content-Type: image/jpeg
 
-< /home/mos/Pictures/tes.jpg
+< /home/user0/Pictures/tes.jpg
 --my_boundary--

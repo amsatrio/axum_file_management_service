@@ -12,7 +12,7 @@ ulimit:
 	ulimit -c unlimited
 
 # dev section
-start: ulimit
+start:
 	RUST_BACKTRACE=1 cargo run
 build:
 	cargo build &> logs/build.log
